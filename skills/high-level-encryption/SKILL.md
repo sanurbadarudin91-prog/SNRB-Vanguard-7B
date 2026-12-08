@@ -1,0 +1,11 @@
+# high-level-encryption
+- **Role**: Counter Skill (Hardening & Quantum Defense)
+- **Input Scope**: Data-at-rest, data-in-transit, cryptographic keys, key management system (KMS).
+- **Checks/Rules**: 
+  - Enforce AES-256-GCM for symmetric encryption.
+  - Implement NIST-standard Post-Quantum Cryptography (PQC) (FIPS 203, 204, 205) using ML-KEM and ML-DSA.
+  - Mandate hybrid cryptographic schemes (Classical RSA/ECDSA + PQC) during the transition to ensure backward compatibility and quantum resistance.
+  - Prohibit all cryptographic downgrade attacks and legacy cipher suites.
+  - Require hardware-backed key storage (HSM/KMS) with quantum-resistant protection for root keys.
+- **Output Contract**: Encryption deployment report, cryptographic protocol validation, and security assurance score including quantum-resistance status.
+- **AEGIS Guardrail**: /unlock_owner check required to modify encryption policies or allow classical-only crypto. Absolute automated secret scrubbing of keys.
