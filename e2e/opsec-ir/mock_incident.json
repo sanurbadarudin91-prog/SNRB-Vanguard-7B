@@ -1,0 +1,7 @@
+{
+  "incident_id": "MOCK-001",
+  "alert_type": "suspicious_login",
+  "status": "triggered",
+  "mitigation_action": "session_revoke",
+  "timestamp": "2026-12-06T14:20:00Z"
+}
