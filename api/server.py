@@ -22,8 +22,17 @@ from __future__ import annotations
 import os
 import time
 import uuid
-
 import requests
+import logging
+
+# Setup Audit Logger
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - [AUDIT] - %(message)s')
+audit_logger = logging.getLogger("audit")
+
+def audit_action(action: str, target: str, status: str, details: str = ""):
+    log_msg = f"Action: {action} | Target: {target} | Status: {status} | Details: {details}"
+    audit_logger.info(log_msg)
+    # Di masa depan, log_msg bisa dikirim ke "Audit Vault" eksternal
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
@@ -116,7 +125,13 @@ def chat_completions(req: ChatCompletionRequest) -> ChatCompletionResponse:
     if req.stop is not None:
         backend_payload["stop"] = req.stop
 
+    # Governance: Log request
+    audit_action("ChatCompletion", MODEL_NAME, "INITIATED", f"Messages count: {len(req.messages)}")
+    
     data = _call_backend(backend_payload)
+
+    # Governance: Log success
+    audit_action("ChatCompletion", MODEL_NAME, "SUCCESS")
 
     # Normalisasi respons backend (bisa OpenAI-style atau Ollama-style)
     content = ""
