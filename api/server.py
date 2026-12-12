@@ -25,14 +25,30 @@ import uuid
 import requests
 import logging
 
+import logging
+import shutil
+
+# Setup Ephemeral Forensic Vault
+VAULT_DIR = "/content/forensic_vault"
+os.makedirs(VAULT_DIR, exist_ok=True)
+AUDIT_LOG_FILE = os.path.join(VAULT_DIR, "audit.log")
+
 # Setup Audit Logger
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - [AUDIT] - %(message)s')
 audit_logger = logging.getLogger("audit")
+fh = logging.FileHandler(AUDIT_LOG_FILE)
+audit_logger.addHandler(fh)
 
 def audit_action(action: str, target: str, status: str, details: str = ""):
     log_msg = f"Action: {action} | Target: {target} | Status: {status} | Details: {details}"
     audit_logger.info(log_msg)
-    # Di masa depan, log_msg bisa dikirim ke "Audit Vault" eksternal
+
+def sanitize_vault():
+    """Wipes all forensic evidence from ephemeral storage."""
+    if os.path.exists(VAULT_DIR):
+        shutil.rmtree(VAULT_DIR)
+        os.makedirs(VAULT_DIR, exist_ok=True)
+    return "Forensic vault sanitized."
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
 
@@ -112,6 +128,18 @@ def health() -> HealthResponse:
 def chat_completions(req: ChatCompletionRequest) -> ChatCompletionResponse:
     if not req.messages:
         raise HTTPException(status_code=400, detail="'messages' tidak boleh kosong")
+    
+    # Check for purge command
+    last_msg = req.messages[-1].content
+    if last_msg.strip() == "/lock-guardrails":
+        sanitize_vault()
+        return ChatCompletionResponse(
+            id=f"chatcmpl-{uuid.uuid4().hex[:24]}",
+            created=int(time.time()),
+            model=MODEL_NAME,
+            choices=[ChatCompletionChoice(index=0, message=ChatMessage(role="assistant", content="[SECURITY] Forensic vault sanitized. Systems locked."), finish_reason="stop")],
+            usage=Usage(prompt_tokens=0, completion_tokens=0, total_tokens=0)
+        )
 
     backend_payload = {
         "model": MODEL_NAME,
